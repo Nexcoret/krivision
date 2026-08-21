@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kraivision SOC · Control CCTV</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --void:#050709;
+    --panel:#0A1220;
+    --panel-2:#0D1830;
+    --navy:#0A1A2E;
+    --line:rgba(255,255,255,0.07);
+    --line-strong:rgba(255,255,255,0.14);
+    --teal:#00D1B2;
+    --cyan:#00C2FF;
+    --blue:#1565FF;
+    --text:#E8EDF2;
+    --muted:#6B7A8D;
+    --muted-2:#42505F;
+    --danger:#FF4D5E;
+    --warn:#FFB020;
+    --ok:#28E0A6;
+    --radius:2px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{
+    background:var(--void);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  ::selection{background:var(--teal);color:#000;}
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-track{background:var(--panel);}
+  ::-webkit-scrollbar-thumb{background:var(--muted-2);border-radius:4px;}
+
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .display{font-family:'Big Shoulders Display',sans-serif;}
+
+  /* ============ LOGIN ============ */
+  #login-screen{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0,209,178,0.06), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(21,101,255,0.08), transparent 45%),
+      var(--void);
+    position:relative;
+  }
+  .scanlines{
+    position:absolute;inset:0;
+    pointer-events:none;
+    background:repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 3px);
+    opacity:0.6;
+  }
+  .login-card{
+    width:420px;
+    max-width:90vw;
+    background:linear-gradient(180deg, var(--panel), var(--navy));
+    border:1px solid var(--line-strong);
+    border-radius:var(--radius);
+    padding:44px 36px;
+    position:relative;
+    z-index:2;
+  }
+  .login-brand{
+    display:flex;align-items:center;gap:10px;margin-bottom:6px;
+  }
+  .login-dot{width:8px;height:8px;border-radius:50%;background:var(--danger);box-shadow:0 0 8px var(--danger);animation:blink 1.6s infinite;}
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0.25;}}
+  .login-brand span{
+    font-family:'JetBrains Mono',monospace;
+    font-size:11px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;
+  }
+  .login-title{
+    font-family:'Big Shoulders Display',sans-serif;
+    font-weight:800;
+    font-size:40px;
+    letter-spacing:0.5px;
+    line-height:1;
+    margin:14px 0 6px;
+  }
+  .login-title em{color:var(--teal);font-style:normal;}
+  .login-sub{color:var(--muted);font-size:13.5px;margin-bottom:32px;line-height:1.5;}
+  .role-select{display:flex;flex-direction:column;gap:10px;margin-bottom:22px;}
+  .role-btn{
+    display:flex;align-items:center;gap:14px;
+    background:rgba(255,255,255,0.02);
+    border:1px solid var(--line);
+    padding:14px 16px;
+    cursor:pointer;
+    transition:.15s;
+    text-align:left;
+    position:relative;
+  }
+  .role-btn:hover{border-color:var(--teal);background:rgba(0,209,178,0.05);}
+  .role-btn.selected{border-color:var(--teal);background:rgba(0,209,178,0.08);}
+  .role-icon{
+    width:34px;height:34px;flex:0 0 34px;
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid var(--line-strong);
+    color:var(--teal);
+  }
+  .role-txt strong{display:block;font-size:14px;font-weight:600;}
+  .role-txt span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .field input{
+    width:100%;
+    background:rgba(0,0,0,0.35);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:11px 12px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+  }
+  .field input:focus{outline:none;border-color:var(--teal);}
+  .btn-primary{
+    width:100%;
+    background:var(--teal);
+    color:#01130F;
+    border:none;
+    padding:13px;
+    font-weight:700;
+    font-size:13.5px;
+    letter-spacing:0.5px;
+    cursor:pointer;
+    text-transform:uppercase;
+    transition:.15s;
+    margin-top:6px;
+  }
+  .btn-primary:hover{background:#1FE8C9;}
+  .login-foot{margin-top:22px;font-size:11px;color:var(--muted-2);text-align:center;font-family:'JetBrains Mono',monospace;}
+
+  /* ============ APP SHELL ============ */
+  #app{display:none;min-height:100vh;}
+  #app.active{display:flex;}
+
+  /* --- Sidebar (admin) --- */
+  #sidebar{
+    width:248px;
+    flex:0 0 248px;
+    background:var(--panel);
+    border-right:1px solid var(--line);
+    display:flex;
+    flex-direction:column;
+    transition:width .2s ease, flex-basis .2s ease;
+    overflow:hidden;
+  }
+  #sidebar.collapsed{width:64px;flex-basis:64px;}
+  .side-head{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 16px;
+    border-bottom:1px solid var(--line);
+    white-space:nowrap;
+  }
+  .side-brand{display:flex;align-items:center;gap:10px;overflow:hidden;}
+  .side-brand-mark{
+    width:28px;height:28px;flex:0 0 28px;
+    border:1.5px solid var(--teal);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--teal);font-family:'Big Shoulders Display';font-weight:800;font-size:14px;
+  }
+  .side-brand-text{font-family:'Big Shoulders Display';font-weight:700;font-size:17px;letter-spacing:0.3px;}
+  .side-brand-text small{display:block;font-family:'JetBrains Mono';font-size:9px;letter-spacing:1.5px;color:var(--muted);text-transform:uppercase;font-weight:400;}
+  #collapse-btn{
+    background:none;border:1px solid var(--line);color:var(--muted);
+    width:26px;height:26px;cursor:pointer;flex:0 0 26px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  #collapse-btn:hover{color:var(--teal);border-color:var(--teal);}
+
+  nav.side-nav{padding:14px 10px;flex:1;overflow-y:auto;}
+  .nav-group-label{
+    font-family:'JetBrains Mono';font-size:10px;letter-spacing:1.5px;color:var(--muted-2);
+    text-transform:uppercase;padding:12px 10px 6px;white-space:nowrap;
+  }
+  .nav-item{
+    display:flex;align-items:center;gap:12px;
+    padding:10px 10px;
+    color:var(--muted);
+    cursor:pointer;
+    font-size:13.5px;font-weight:500;
+    border-left:2px solid transparent;
+    white-space:nowrap;
+    transition:.12s;
+  }
+  .nav-item svg{flex:0 0 18px;width:18px;height:18px;}
+  .nav-item:hover{color:var(--text);background:rgba(255,255,255,0.03);}
+  .nav-item.active{color:var(--teal);border-left-color:var(--teal);background:rgba(0,209,178,0.06);}
+  #sidebar.collapsed .side-brand-text, #sidebar.collapsed .nav-group-label, #sidebar.collapsed .nav-item span{display:none;}
+  #sidebar.collapsed .nav-item{justify-content:center;}
+
+  .side-foot{
+    padding:14px 16px;border-top:1px solid var(--line);
+    display:flex;align-items:center;gap:10px;white-space:nowrap;
+  }
+  .avatar{
+    width:30px;height:30px;flex:0 0 30px;border-radius:50%;
+    background:linear-gradient(135deg,var(--teal),var(--blue));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Big Shoulders Display';font-weight:700;font-size:13px;color:#000;
+  }
+  .side-foot-txt{overflow:hidden;flex:1;}
+  .side-foot-txt strong{display:block;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;}
+  .side-foot-txt span{display:block;font-size:10.5px;color:var(--muted);}
+  #logout-btn{background:none;border:none;color:var(--muted);cursor:pointer;flex:0 0 auto;}
+  #logout-btn:hover{color:var(--danger);}
+  #sidebar.collapsed .side-foot-txt{display:none;}
+
+  /* --- Main --- */
+  #main{flex:1;display:flex;flex-direction:column;min-width:0;}
+  #topbar{
+    height:60px;flex:0 0 60px;
+    border-bottom:1px solid var(--line);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 24px;background:var(--panel);
+  }
+  #topbar h1{font-family:'Big Shoulders Display';font-weight:700;font-size:22px;letter-spacing:0.3px;}
+  .topbar-right{display:flex;align-items:center;gap:16px;}
+  .status-pill{
+    display:flex;align-items:center;gap:7px;
+    font-family:'JetBrains Mono';font-size:11px;color:var(--muted);
+    border:1px solid var(--line);padding:6px 12px;
+  }
+  .status-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--ok);}
+  .clock{font-family:'JetBrains Mono';font-size:12px;color:var(--muted);}
+
+  #view-container{flex:1;overflow-y:auto;padding:24px;}
+  .view{display:none;}
+  .view.active{display:block;}
+
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px;}
+  .section-head h2{font-family:'Big Shoulders Display';font-weight:700;font-size:20px;letter-spacing:0.3px;}
+  .section-head p{color:var(--muted);font-size:12.5px;margin-top:2px;}
+
+  .btn{
+    background:transparent;border:1px solid var(--line-strong);color:var(--text);
+    padding:9px 16px;font-size:12.5px;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;transition:.15s;
+  }
+  .btn:hover{border-color:var(--teal);color:var(--teal);}
+  .btn.accent{background:var(--teal);color:#01130F;border-color:var(--teal);}
+  .btn.accent:hover{background:#1FE8C9;}
+  .btn.danger:hover{border-color:var(--danger);color:var(--danger);}
+  .btn.small{padding:6px 10px;font-size:11.5px;}
+
+  /* --- Camera grid / tiles --- */
+  .filters-row{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+  .chip{
+    font-family:'JetBrains Mono';font-size:11px;color:var(--muted);
+    border:1px solid var(--line);padding:6px 12px;cursor:pointer;white-space:nowrap;
+  }
+  .chip:hover{color:var(--text);}
+  .chip.active{color:var(--teal);border-color:var(--teal);background:rgba(0,209,178,0.06);}
+
+  .cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;transition:.15s;}
+  .cam-grid.maximized{grid-template-columns:1fr;}
+  .cam-tile{
+    position:relative;
+    aspect-ratio:16/10;
+    background:#000;
+    border:1px solid var(--line);
+    overflow:hidden;
+    cursor:pointer;
+  }
+  .cam-tile:hover{border-color:var(--muted);}
+  .cam-tile.focused{outline:1.5px solid var(--teal);}
+  .cam-tile.maximized{
+    aspect-ratio:16/9;
+    min-height:440px;
+    cursor:zoom-out;
+  }
+  .cam-tile.maximized:hover{outline:1.5px solid var(--teal);}
+  .cam-tile canvas{width:100%;height:100%;display:block;}
+
+  .cam-bracket{position:absolute;width:16px;height:16px;pointer-events:none;opacity:0.85;}
+  .cam-bracket.tl{top:6px;left:6px;border-top:2px solid var(--teal);border-left:2px solid var(--teal);}
+  .cam-bracket.tr{top:6px;right:6px;border-top:2px solid var(--teal);border-right:2px solid var(--teal);}
+  .cam-bracket.bl{bottom:6px;left:6px;border-bottom:2px solid var(--teal);border-left:2px solid var(--teal);}
+  .cam-bracket.br{bottom:6px;right:6px;border-bottom:2px solid var(--teal);border-right:2px solid var(--teal);}
+
+  .cam-overlay-top{
+    position:absolute;top:0;left:0;right:0;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:8px 12px;
+    background:linear-gradient(180deg, rgba(0,0,0,0.65), transparent);
+    font-family:'JetBrains Mono';font-size:10.5px;
+  }
+  .cam-name{color:#fff;font-weight:600;letter-spacing:0.3px;}
+  .rec-tag{display:flex;align-items:center;gap:5px;color:var(--danger);}
+  .rec-dot{width:6px;height:6px;border-radius:50%;background:var(--danger);animation:blink 1s infinite;}
+  .cam-tile.offline .rec-tag{color:var(--muted-2);}
+  .cam-tile.offline .rec-dot{background:var(--muted-2);animation:none;}
+
+  .cam-overlay-bottom{
+    position:absolute;bottom:0;left:0;right:0;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:7px 12px;
+    background:linear-gradient(0deg, rgba(0,0,0,0.7), transparent);
+    font-family:'JetBrains Mono';font-size:10px;color:rgba(255,255,255,0.8);
+  }
+  .cam-type-badge{
+    padding:2px 6px;border:1px solid rgba(255,255,255,0.25);color:rgba(255,255,255,0.85);
+    font-size:9px;text-transform:uppercase;letter-spacing:0.5px;
+  }
+  .cam-offline-msg{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    flex-direction:column;gap:6px;color:var(--muted-2);
+    font-family:'JetBrains Mono';font-size:11px;background:#050709;
+  }
+
+  /* --- PTZ panel --- */
+  .live-layout{display:grid;grid-template-columns:1fr 300px;gap:18px;align-items:start;}
+  @media(max-width:1000px){.live-layout{grid-template-columns:1fr;}}
+  .side-panel{
+    background:var(--panel);border:1px solid var(--line);padding:18px;
+  }
+  .side-panel h3{font-family:'Big Shoulders Display';font-size:16px;font-weight:700;margin-bottom:4px;}
+  .side-panel .sub{font-size:11.5px;color:var(--muted);margin-bottom:16px;}
+  .ptz-pad{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:150px;margin:0 auto 18px;
+  }
+  .ptz-btn{
+    aspect-ratio:1;background:rgba(255,255,255,0.03);border:1px solid var(--line-strong);
+    color:var(--text);cursor:pointer;display:flex;align-items:center;justify-content:center;
+    transition:.1s;
+  }
+  .ptz-btn:hover{background:rgba(0,209,178,0.1);border-color:var(--teal);color:var(--teal);}
+  .ptz-btn:active{background:var(--teal);color:#000;}
+  .ptz-btn.center{cursor:default;background:transparent;border-color:transparent;color:var(--muted-2);}
+  .ptz-btn.center:hover{background:transparent;border-color:transparent;color:var(--muted-2);}
+  .zoom-row{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+  .zoom-row input[type=range]{flex:1;accent-color:var(--teal);}
+  .zoom-row span{font-family:'JetBrains Mono';font-size:11px;color:var(--muted);width:34px;text-align:right;}
+  .no-ptz-note{
+    font-size:12px;color:var(--muted);text-align:center;padding:20px 10px;
+    border:1px dashed var(--line);
+  }
+  .cam-meta-list{list-style:none;font-family:'JetBrains Mono';font-size:11.5px;color:var(--muted);}
+  .cam-meta-list li{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);}
+  .cam-meta-list li span:last-child{color:var(--text);}
+
+  /* --- Tables --- */
+  .table-wrap{background:var(--panel);border:1px solid var(--line);overflow-x:auto;}
+  table{width:100%;border-collapse:collapse;font-size:12.5px;}
+  thead th{
+    text-align:left;padding:12px 14px;color:var(--muted);
+    font-family:'JetBrains Mono';font-size:10.5px;text-transform:uppercase;letter-spacing:0.8px;
+    border-bottom:1px solid var(--line-strong);white-space:nowrap;
+  }
+  tbody td{padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap;}
+  tbody tr:hover{background:rgba(255,255,255,0.02);}
+  .badge{padding:3px 9px;font-size:10.5px;font-family:'JetBrains Mono';border:1px solid;display:inline-block;}
+  .badge.ok{color:var(--ok);border-color:var(--ok);background:rgba(40,224,166,0.08);}
+  .badge.off{color:var(--muted-2);border-color:var(--muted-2);background:rgba(255,255,255,0.02);}
+  .badge.role-admin{color:var(--cyan);border-color:var(--cyan);background:rgba(0,194,255,0.08);}
+  .badge.role-prop{color:var(--warn);border-color:var(--warn);background:rgba(255,176,32,0.08);}
+  .row-actions{display:flex;gap:6px;}
+  .icon-btn{background:none;border:1px solid var(--line);color:var(--muted);width:28px;height:28px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}
+  .icon-btn:hover{color:var(--teal);border-color:var(--teal);}
+  .icon-btn.del:hover{color:var(--danger);border-color:var(--danger);}
+
+  /* --- Stat cards --- */
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:22px;}
+  .stat-card{background:var(--panel);border:1px solid var(--line);padding:16px 18px;position:relative;}
+  .stat-card .num{font-family:'Big Shoulders Display';font-size:30px;font-weight:800;line-height:1;}
+  .stat-card .lbl{font-size:11px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:0.5px;}
+  .stat-card .accent-bar{position:absolute;top:0;left:0;width:3px;height:100%;background:var(--teal);}
+
+  /* --- Modal --- */
+  .modal-bg{
+    position:fixed;inset:0;background:rgba(0,0,0,0.75);
+    display:none;align-items:center;justify-content:center;z-index:100;padding:20px;
+  }
+  .modal-bg.active{display:flex;}
+  .modal{
+    background:var(--panel);border:1px solid var(--line-strong);width:460px;max-width:100%;
+    max-height:88vh;overflow-y:auto;
+  }
+  .modal-head{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--line);}
+  .modal-head h3{font-family:'Big Shoulders Display';font-size:18px;font-weight:700;}
+  .modal-close{background:none;border:none;color:var(--muted);cursor:pointer;font-size:18px;}
+  .modal-close:hover{color:var(--danger);}
+  .modal-body{padding:20px;}
+  .modal-foot{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px;}
+  .form-row{margin-bottom:14px;}
+  .form-row label{display:block;font-size:11px;letter-spacing:0.5px;text-transform:uppercase;color:var(--muted);margin-bottom:6px;}
+  .form-row input,.form-row select{
+    width:100%;background:rgba(0,0,0,0.3);border:1px solid var(--line);color:var(--text);
+    padding:10px 11px;font-family:'JetBrains Mono';font-size:12.5px;
+  }
+  .form-row input:focus,.form-row select:focus{outline:none;border-color:var(--teal);}
+  .form-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .pass-input-wrap{display:flex;gap:6px;}
+  .pass-input-wrap input{flex:1;min-width:0;}
+  .pass-input-wrap .icon-btn{flex:0 0 38px;height:auto;}
+  .pass-input-wrap .btn.small{flex:0 0 auto;white-space:nowrap;}
+  .zona-check-group{border:1px solid var(--line);background:rgba(0,0,0,0.2);padding:4px;max-height:200px;overflow-y:auto;}
+  .zona-check-item{
+    display:flex;align-items:center;gap:10px;
+    padding:9px 10px;font-size:12.5px;cursor:pointer;
+  }
+  .zona-check-item:hover{background:rgba(255,255,255,0.03);}
+  .zona-check-item input{accent-color:var(--teal);width:14px;height:14px;cursor:pointer;}
+  .zona-check-item.all-item{border-bottom:1px solid var(--line);font-weight:600;color:var(--teal);}
+  .zona-check-item input:disabled + span{color:var(--muted-2);}
+
+  /* --- Owner grid page --- */
+  #owner-header{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:16px 24px;border-bottom:1px solid var(--line);background:var(--panel);
+  }
+  .owner-title{display:flex;align-items:center;gap:12px;}
+  .owner-title h1{font-family:'Big Shoulders Display';font-weight:700;font-size:20px;}
+  #owner-grid-wrap{padding:24px;}
+  .empty-state{
+    text-align:center;padding:60px 20px;color:var(--muted);
+    border:1px dashed var(--line);font-family:'JetBrains Mono';font-size:12.5px;
+  }
+
+  .toast{
+    position:fixed;bottom:22px;right:22px;
+    background:var(--panel);border:1px solid var(--teal);border-left:3px solid var(--teal);
+    padding:12px 18px;font-size:12.5px;z-index:200;
+    display:flex;align-items:center;gap:10px;
+    animation:toastin .2s ease;
+  }
+  @keyframes toastin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  @media(max-width:760px){
+    #sidebar{position:fixed;left:0;top:0;bottom:0;z-index:50;width:230px;transform:translateX(-100%);transition:transform .2s;}
+    #sidebar.mobile-open{transform:translateX(0);}
+    #sidebar.collapsed{width:230px;flex-basis:230px;}
+    .live-layout{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<div id="login-screen">
+  <div class="scanlines"></div>
+  <div class="login-card">
+    <div class="login-brand"><div class="login-dot"></div><span>Kraibe Soluciones · Concepción</span></div>
+    <div class="login-title">KRAI<em>VISION</em> SOC</div>
+    <div class="login-sub">Plataforma de control y monitoreo CCTV para condominios. Compatible con DVR/NVR Hikvision y Dahua vía ONVIF.</div>
+
+    <div class="role-select">
+      <div class="role-btn selected" data-role="admin" onclick="selectRole('admin')">
+        <div class="role-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2 4 5v6c0 5.5 3.4 9.7 8 11 4.6-1.3 8-5.5 8-11V5l-8-3Z"/></svg>
+        </div>
+        <div class="role-txt"><strong>Administrador</strong><span>Gestión completa, control PTZ y configuración</span></div>
+      </div>
+      <div class="role-btn" data-role="propietario" onclick="selectRole('propietario')">
+        <div class="role-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+        </div>
+        <div class="role-txt"><strong>Propietario</strong><span>Solo visualización de cámaras asignadas</span></div>
+      </div>
+    </div>
+
+    <div class="field"><label>Usuario</label><input type="text" id="login-user" placeholder="admin@kraibe.cl" value="admin@kraibe.cl"></div>
+    <div class="field"><label>Contraseña</label><input type="password" id="login-pass" placeholder="••••••••" value="demo"></div>
+    <button class="btn-primary" onclick="doLogin()">Ingresar al sistema</button>
+    <div class="login-foot">PROTOTIPO · CÁMARAS SIMULADAS · DVR REAL PENDIENTE DE INTEGRACIÓN</div>
+  </div>
+</div>
+
+<!-- ============ APP: ADMIN SHELL ============ -->
+<div id="app">
+  <aside id="sidebar">
+    <div class="side-head">
+      <div class="side-brand">
+        <div class="side-brand-mark">K</div>
+        <div class="side-brand-text">KRAIVISION<small>Control CCTV</small></div>
+      </div>
+      <button id="collapse-btn" onclick="toggleSidebar()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+    </div>
+    <nav class="side-nav" id="side-nav"></nav>
+    <div class="side-foot">
+      <div class="avatar" id="side-avatar">A</div>
+      <div class="side-foot-txt"><strong id="side-username">Administrador</strong><span id="side-userrole">admin@kraibe.cl</span></div>
+      <button id="logout-btn" onclick="doLogout()" title="Cerrar sesión">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </aside>
+
+  <div id="main">
+    <div id="topbar">
+      <h1 id="topbar-title">Vista en vivo</h1>
+      <div class="topbar-right">
+        <div class="status-pill"><div class="dot"></div><span id="gateway-status">Gateway ONVIF: simulado</span></div>
+        <div class="clock mono" id="clock"></div>
+      </div>
+    </div>
+    <div id="view-container">
+
+      <!-- LIVE VIEW -->
+      <div class="view active" id="view-live">
+        <div class="section-head">
+          <div><h2>Vista en vivo</h2><p>Selecciona una cámara para ver detalle y controles PTZ</p></div>
+        </div>
+        <div class="filters-row" id="live-filters"></div>
+        <div class="live-layout">
+          <div class="cam-grid" id="live-grid"></div>
+          <div class="side-panel">
+            <h3 id="ptz-cam-name">Sin cámara seleccionada</h3>
+            <div class="sub" id="ptz-cam-sub">Haz clic en una cámara para ver sus controles</div>
+            <div id="ptz-controls"></div>
+            <ul class="cam-meta-list" id="ptz-meta"></ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- CAMARAS -->
+      <div class="view" id="view-camaras">
+        <div class="section-head">
+          <div><h2>Cámaras</h2><p>Alta, edición y estado de cámaras conectadas al DVR/NVR</p></div>
+          <button class="btn accent" onclick="openCamModal()">+ Nueva cámara</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Cámara</th><th>Tipo</th><th>Marca</th><th>Zona</th><th>IP DVR / Canal</th><th>Estado</th><th></th></tr></thead>
+            <tbody id="camaras-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ZONAS -->
+      <div class="view" id="view-zonas">
+        <div class="section-head">
+          <div><h2>Zonas</h2><p>Áreas del condominio para agrupar cámaras</p></div>
+          <button class="btn accent" onclick="openZonaModal()">+ Nueva zona</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Zona</th><th>Cámaras asignadas</th><th></th></tr></thead>
+            <tbody id="zonas-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- USUARIOS -->
+      <div class="view" id="view-usuarios">
+        <div class="section-head">
+          <div><h2>Usuarios</h2><p>Administradores y propietarios con acceso a la plataforma</p></div>
+          <button class="btn accent" onclick="openUserModal()">+ Nuevo usuario</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Nombre</th><th>Email</th><th>Rol</th><th>Zona asignada</th><th></th></tr></thead>
+            <tbody id="usuarios-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- REGISTRO -->
+      <div class="view" id="view-registro">
+        <div class="section-head">
+          <div><h2>Registro de actividad</h2><p>Auditoría de movimientos PTZ y acciones administrativas</p></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Fecha / hora</th><th>Usuario</th><th>Cámara</th><th>Acción</th></tr></thead>
+            <tbody id="log-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- CONFIGURACION -->
+      <div class="view" id="view-config">
+        <div class="section-head">
+          <div><h2>Configuración</h2><p>Parámetros de integración con el DVR/NVR real</p></div>
+        </div>
+        <div class="stat-grid" style="grid-template-columns:1fr;">
+          <div class="stat-card" style="max-width:640px;">
+            <div class="accent-bar"></div>
+            <div class="lbl" style="margin-bottom:14px;">GATEWAY DE STREAMING (RTSP → HLS/WebRTC)</div>
+            <div class="form-row"><label>URL del gateway (go2rtc / MediaMTX)</label><input type="text" id="cfg-gateway" placeholder="https://gateway.kraibe.cl:1984" class="mono"></div>
+            <div class="form-row"><label>Protocolo PTZ</label>
+              <select id="cfg-protocol"><option>ONVIF Profile S/T (Hikvision + Dahua)</option><option>SDK Hikvision (HCNetSDK)</option><option>SDK Dahua (NetSDK)</option></select>
+            </div>
+            <p style="font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:6px;">
+              Este campo es el punto de integración real. Mientras no se configure, las cámaras muestran video simulado.
+              Al asignar la URL del gateway por cámara (ver "Cámaras"), la plataforma reemplaza el feed simulado por el stream real convertido a HLS/WebRTC.
+            </p>
+            <button class="btn accent" style="margin-top:14px;" onclick="toast('Configuración guardada (demo)')">Guardar configuración</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP: OWNER VIEW ============ -->
+<div id="owner-app" style="display:none;min-height:100vh;">
+  <div id="owner-header">
+    <div class="owner-title">
+      <div class="side-brand-mark" style="width:32px;height:32px;">K</div>
+      <div>
+        <h1>Mis cámaras</h1>
+        <div style="font-size:11.5px;color:var(--muted);font-family:'JetBrains Mono';" id="owner-sub">Condominio · Solo visualización</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="clock mono" id="owner-clock"></div>
+      <button id="logout-btn" onclick="doLogout()" title="Cerrar sesión" style="border:1px solid var(--line);padding:6px 10px;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div id="owner-grid-wrap">
+    <div class="cam-grid" id="owner-grid"></div>
+  </div>
+</div>
+
+<!-- ============ MODALS ============ -->
+<div class="modal-bg" id="cam-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="cam-modal-title">Nueva cámara</h3><button class="modal-close" onclick="closeModal('cam-modal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="cam-id">
+      <div class="form-row"><label>Nombre</label><input type="text" id="cam-nombre" placeholder="Acceso principal"></div>
+      <div class="form-grid-2">
+        <div class="form-row"><label>Tipo</label><select id="cam-tipo"><option value="fija">Fija</option><option value="movil">Móvil</option><option value="ptz">PTZ</option></select></div>
+        <div class="form-row"><label>Marca</label><select id="cam-marca"><option value="hikvision">Hikvision</option><option value="dahua">Dahua</option><option value="onvif">Genérico ONVIF</option></select></div>
+      </div>
+      <div class="form-row"><label>Zona</label><select id="cam-zona"></select></div>
+      <div class="form-grid-2">
+        <div class="form-row"><label>IP del DVR/NVR</label><input type="text" id="cam-ip" placeholder="192.168.1.108" class="mono"></div>
+        <div class="form-row"><label>Canal</label><input type="text" id="cam-canal" placeholder="1" class="mono"></div>
+      </div>
+      <div class="form-row"><label>URL de stream real (gateway) — opcional</label><input type="text" id="cam-stream" placeholder="https://gateway.kraibe.cl/hls/cam1.m3u8" class="mono"></div>
+      <div class="form-row"><label>Estado</label><select id="cam-estado"><option value="activa">Activa</option><option value="inactiva">Inactiva</option></select></div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('cam-modal')">Cancelar</button><button class="btn accent" onclick="saveCamara()">Guardar cámara</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="zona-modal">
+  <div class="modal">
+    <div class="modal-head"><h3>Nueva zona</h3><button class="modal-close" onclick="closeModal('zona-modal')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-row"><label>Nombre de zona</label><input type="text" id="zona-nombre" placeholder="Piscina y áreas comunes"></div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('zona-modal')">Cancelar</button><button class="btn accent" onclick="saveZona()">Guardar zona</button></div>
+  </div>
+</div>
+
+<div class="modal-bg" id="user-modal">
+  <div class="modal">
+    <div class="modal-head"><h3 id="user-modal-title">Nuevo usuario</h3><button class="modal-close" onclick="closeModal('user-modal')">✕</button></div>
+    <div class="modal-body">
+      <input type="hidden" id="user-id">
+      <div class="form-row"><label>Nombre completo</label><input type="text" id="user-nombre" placeholder="Juan Pérez"></div>
+      <div class="form-row"><label>Email</label><input type="text" id="user-email" placeholder="juan@correo.cl" class="mono"></div>
+      <div class="form-row">
+        <label>Contraseña</label>
+        <div class="pass-input-wrap">
+          <input type="password" id="user-pass" placeholder="Mínimo 6 caracteres" class="mono">
+          <button type="button" class="icon-btn" onclick="togglePassVisibility()" title="Mostrar/ocultar contraseña">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+          </button>
+          <button type="button" class="btn small" onclick="generatePassword()">Generar</button>
+        </div>
+        <div style="font-size:10.5px;color:var(--muted);margin-top:6px;" id="user-pass-hint">El propietario usará este correo y contraseña para ingresar a la plataforma.</div>
+      </div>
+      <div class="form-row"><label>Rol</label><select id="user-rol" onchange="toggleZonaField()"><option value="admin">Administrador</option><option value="propietario">Propietario</option></select></div>
+      <div class="form-row" id="user-zona-row">
+        <label>Zonas de visualización (propietario)</label>
+        <div class="zona-check-group">
+          <label class="zona-check-item all-item"><input type="checkbox" id="user-zona-all" onchange="toggleAllZonas()"><span>Todas las zonas</span></label>
+          <div id="user-zona-list"></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot"><button class="btn" onclick="closeModal('user-modal')">Cancelar</button><button class="btn accent" onclick="saveUsuario()">Guardar usuario</button></div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   KRAIVISION SOC — Prototipo de plataforma CCTV
+   Persistencia: localStorage (demo). Integración real de DVR
+   pendiente vía gateway ONVIF/RTSP (ver vista Configuración).
+   ============================================================ */
+
+const LS_KEY = 'kraivision_data_v1';
+let state = {
+  session: null, // {rol, nombre, email, zona_id}
+  zonas: [],
+  camaras: [],
+  usuarios: [],
+  log: []
+};
+let currentAdminView = 'live';
+let focusedCamId = null;
+let sidebarCollapsed = false;
+const canvasAnimations = {}; // camId -> {raf, phase}
+
+/* ---------- Seed / persistencia ---------- */
+function seedData(){
+  const zonas = [
+    {id:'z1', nombre:'Acceso Principal'},
+    {id:'z2', nombre:'Estacionamientos'},
+    {id:'z3', nombre:'Piscina y Áreas Comunes'},
+    {id:'z4', nombre:'Perímetro'},
+  ];
+  const camaras = [
+    {id:'c1', nombre:'Portón Vehicular', tipo:'ptz', marca:'hikvision', zona_id:'z1', ip:'192.168.1.101', canal:'1', stream:'', estado:'activa'},
+    {id:'c2', nombre:'Acceso Peatonal', tipo:'fija', marca:'dahua', zona_id:'z1', ip:'192.168.1.102', canal:'1', stream:'', estado:'activa'},
+    {id:'c3', nombre:'Subterráneo -1', tipo:'fija', marca:'hikvision', zona_id:'z2', ip:'192.168.1.103', canal:'2', stream:'', estado:'activa'},
+    {id:'c4', nombre:'Estacionamiento Visitas', tipo:'movil', marca:'dahua', zona_id:'z2', ip:'192.168.1.104', canal:'3', stream:'', estado:'activa'},
+    {id:'c5', nombre:'Piscina Norte', tipo:'ptz', marca:'hikvision', zona_id:'z3', ip:'192.168.1.105', canal:'4', stream:'', estado:'activa'},
+    {id:'c6', nombre:'Quincho', tipo:'fija', marca:'dahua', zona_id:'z3', ip:'192.168.1.106', canal:'5', stream:'', estado:'inactiva'},
+    {id:'c7', nombre:'Perímetro Sur', tipo:'ptz', marca:'dahua', zona_id:'z4', ip:'192.168.1.107', canal:'6', stream:'', estado:'activa'},
+    {id:'c8', nombre:'Perímetro Norte', tipo:'fija', marca:'hikvision', zona_id:'z4', ip:'192.168.1.108', canal:'7', stream:'', estado:'activa'},
+  ];
+  const usuarios = [
+    {id:'u1', nombre:'Administrador Kraibe', email:'admin@kraibe.cl', rol:'admin', zonas_ids:[], todas_zonas:false, password:'demo'},
+    {id:'u2', nombre:'Propietario Depto 302', email:'propietario@kraibe.cl', rol:'propietario', zonas_ids:['z1'], todas_zonas:false, password:'demo'},
+  ];
+  const log = [
+    {id:'l1', ts:Date.now()-3600000, usuario:'Administrador Kraibe', camara:'Portón Vehicular', accion:'Movimiento PTZ (izquierda)'},
+    {id:'l2', ts:Date.now()-7200000, usuario:'Administrador Kraibe', camara:'Piscina Norte', accion:'Zoom ajustado a 3.5x'},
+  ];
+  return {session:null, zonas, camaras, usuarios, log};
+}
+function loadData(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw) state = JSON.parse(raw);
+    else { state = seedData(); saveData(); }
+  }catch(e){ state = seedData(); }
+  if(!state.zonas || !state.zonas.length){ state = seedData(); }
+  // Migración: usuarios antiguos con zona_id único -> zonas_ids[] / todas_zonas
+  state.usuarios.forEach(u=>{
+    if(u.zonas_ids===undefined){
+      u.zonas_ids = u.zona_id ? [u.zona_id] : [];
+      u.todas_zonas = !!u.todas_zonas;
+      delete u.zona_id;
+    }
+    if(u.password===undefined) u.password = 'demo';
+  });
+  saveData();
+}
+function saveData(){
+  const toSave = {...state};
+  localStorage.setItem(LS_KEY, JSON.stringify(toSave));
+}
+
+/* ---------- Login ---------- */
+let selectedRole = 'admin';
+function selectRole(role){
+  selectedRole = role;
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.toggle('selected', b.dataset.role===role));
+  document.getElementById('login-user').value = role==='admin' ? 'admin@kraibe.cl' : 'propietario@kraibe.cl';
+}
+function doLogin(){
+  const email = document.getElementById('login-user').value.trim().toLowerCase();
+  const pass = document.getElementById('login-pass').value;
+  let user = state.usuarios.find(u=>u.email.toLowerCase()===email);
+  if(!user){
+    // demo fallback: crea sesión con el rol seleccionado si el email no matchea
+    user = selectedRole==='admin' ? state.usuarios.find(u=>u.rol==='admin') : state.usuarios.find(u=>u.rol==='propietario');
+  }
+  if(user.password && user.password !== pass){
+    toast('Contraseña incorrecta', true);
+    return;
+  }
+  state.session = {rol:user.rol, nombre:user.nombre, email:user.email, zonas_ids:user.zonas_ids||[], todas_zonas:!!user.todas_zonas};
+  saveData();
+  document.getElementById('login-screen').style.display = 'none';
+  if(user.rol==='admin'){ initAdmin(); }
+  else{ initOwner(); }
+}
+function doLogout(){
+  Object.values(canvasAnimations).forEach(a=>cancelAnimationFrame(a.raf));
+  state.session = null;
+  document.getElementById('app').classList.remove('active');
+  document.getElementById('owner-app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+/* ---------- Sidebar / nav (admin) ---------- */
+const NAV_ITEMS = [
+  {group:'Monitoreo', items:[
+    {id:'live', label:'Vista en vivo', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="14" height="12" rx="1"/><path d="M23 7l-7 5 7 5V7Z"/></svg>'},
+  ]},
+  {group:'Administración', items:[
+    {id:'camaras', label:'Cámaras', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2Z"/><circle cx="12" cy="13" r="4"/></svg>'},
+    {id:'zonas', label:'Zonas', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 12-9 12s-9-5-9-12a9 9 0 0 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>'},
+    {id:'usuarios', label:'Usuarios', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'},
+  ]},
+  {group:'Sistema', items:[
+    {id:'registro', label:'Registro PTZ', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>'},
+    {id:'config', label:'Configuración', icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>'},
+  ]},
+];
+function renderSideNav(){
+  const nav = document.getElementById('side-nav');
+  nav.innerHTML = NAV_ITEMS.map(g=>`
+    <div class="nav-group-label">${g.group}</div>
+    ${g.items.map(it=>`<div class="nav-item ${currentAdminView===it.id?'active':''}" onclick="switchAdminView('${it.id}')">${it.icon}<span>${it.label}</span></div>`).join('')}
+  `).join('');
+}
+function toggleSidebar(){
+  sidebarCollapsed = !sidebarCollapsed;
+  document.getElementById('sidebar').classList.toggle('collapsed', sidebarCollapsed);
+}
+const VIEW_TITLES = {live:'Vista en vivo', camaras:'Cámaras', zonas:'Zonas', usuarios:'Usuarios', registro:'Registro de actividad', config:'Configuración'};
+function switchAdminView(id){
+  currentAdminView = id;
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.getElementById('topbar-title').textContent = VIEW_TITLES[id];
+  renderSideNav();
+  if(id==='live') renderLiveGrid();
+  if(id==='camaras') renderCamarasTable();
+  if(id==='zonas') renderZonasTable();
+  if(id==='usuarios') renderUsuariosTable();
+  if(id==='registro') renderLogTable();
+}
+
+/* ---------- Init admin ---------- */
+function initAdmin(){
+  document.getElementById('app').classList.add('active');
+  document.getElementById('side-username').textContent = state.session.nombre;
+  document.getElementById('side-userrole').textContent = state.session.email;
+  document.getElementById('side-avatar').textContent = state.session.nombre.charAt(0).toUpperCase();
+  renderSideNav();
+  switchAdminView('live');
+  startClock('clock');
+}
+
+/* ---------- Init owner ---------- */
+function initOwner(){
+  document.getElementById('owner-app').style.display = 'block';
+  let subText;
+  if(state.session.todas_zonas){
+    subText = 'Todas las zonas';
+  } else {
+    const nombres = (state.session.zonas_ids||[]).map(id=>{const z=state.zonas.find(zz=>zz.id===id);return z?z.nombre:null;}).filter(Boolean);
+    subText = nombres.length ? nombres.join(', ') : 'Sin zonas asignadas';
+  }
+  document.getElementById('owner-sub').textContent = subText + ' · Solo visualización';
+  renderOwnerGrid();
+  startClock('owner-clock');
+}
+
+function startClock(elId){
+  function tick(){
+    const el = document.getElementById(elId);
+    if(el) el.textContent = new Date().toLocaleString('es-CL', {hour:'2-digit',minute:'2-digit',second:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'});
+  }
+  tick(); setInterval(tick, 1000);
+}
+
+/* ---------- Simulación de feed de cámara (canvas) ---------- */
+function startCameraFeed(canvas, cam){
+  const ctx = canvas.getContext('2d');
+  function resize(){ canvas.width = canvas.clientWidth*1.2; canvas.height = canvas.clientHeight*1.2; }
+  resize();
+  const seed = cam.id.charCodeAt(1) + cam.id.length;
+  let phase = seed*10;
+  const hueBase = (seed*47) % 360;
+
+  function draw(){
+    const w = canvas.width, h = canvas.height;
+    phase += 0.01;
+    // fondo con leve gradiente tipo IR/noche
+    const g = ctx.createLinearGradient(0,0,0,h);
+    g.addColorStop(0, `hsl(${210+ (seed%20)}, 25%, ${8+Math.sin(phase*0.3)*1.5}%)`);
+    g.addColorStop(1, `hsl(${210}, 20%, 4%)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,w,h);
+
+    // "estructura" estática de la escena (bloques tipo edificios/postes)
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    for(let i=0;i<6;i++){
+      const bx = (i*137 + seed*13) % w;
+      const bw = 40 + (i*23)%80;
+      const bh = h*0.3 + (i*37)%(h*0.4);
+      ctx.fillRect(bx, h-bh, bw, bh);
+    }
+
+    // objeto móvil simulando actividad (persona/vehículo)
+    const t = (phase*40) % (w+120) - 60;
+    const oy = h*0.62 + Math.sin(phase*2)*4;
+    ctx.fillStyle = `hsla(${hueBase},60%,55%,0.55)`;
+    ctx.beginPath();
+    ctx.ellipse(t, oy, 16, 22, 0, 0, Math.PI*2);
+    ctx.fill();
+
+    // ruido tipo grano de video
+    const noiseCount = 250;
+    ctx.fillStyle = 'rgba(255,255,255,0.035)';
+    for(let i=0;i<noiseCount;i++){
+      const nx = Math.random()*w, ny = Math.random()*h;
+      ctx.fillRect(nx, ny, 1.4, 1.4);
+    }
+
+    // scanlines
+    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    for(let y=0;y<h;y+=3){ ctx.fillRect(0,y,w,1); }
+
+    // viñeta
+    const vg = ctx.createRadialGradient(w/2,h/2,h*0.2,w/2,h/2,h*0.75);
+    vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.45)');
+    ctx.fillStyle = vg; ctx.fillRect(0,0,w,h);
+
+    canvasAnimations[cam.id].raf = requestAnimationFrame(draw);
+  }
+  canvasAnimations[cam.id] = {raf:null};
+  draw();
+  window.addEventListener('resize', resize);
+}
+
+/* ---------- Tile de cámara (HTML) ---------- */
+function camTileHTML(cam, opts={}){
+  const zona = state.zonas.find(z=>z.id===cam.zona_id);
+  const offline = cam.estado==='inactiva';
+  const clickAttr = (opts.clickable===false || offline) ? '' : `onclick="${opts.onClick || `focusCamera('${cam.id}')`}"`;
+  return `
+  <div class="cam-tile ${offline?'offline':''} ${opts.focused?'focused':''} ${opts.maximized?'maximized':''}" data-cam="${cam.id}" ${clickAttr}>
+    ${offline ? `<div class="cam-offline-msg"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 1l22 22"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg><span>SEÑAL NO DISPONIBLE</span></div>`
+    : `<canvas></canvas>
+    <div class="cam-bracket tl"></div><div class="cam-bracket tr"></div><div class="cam-bracket bl"></div><div class="cam-bracket br"></div>
+    <div class="cam-overlay-top">
+      <span class="cam-name">${cam.nombre}</span>
+      <span class="rec-tag"><span class="rec-dot"></span>REC</span>
+    </div>
+    <div class="cam-overlay-bottom">
+      <span>${zona ? zona.nombre : '—'} · CH${cam.canal}</span>
+      <span class="cam-type-badge">${opts.maximized ? '✕ Volver a la grilla' : cam.tipo}</span>
+    </div>`}
+  </div>`;
+}
+function mountCanvases(container){
+  container.querySelectorAll('.cam-tile:not(.offline) canvas').forEach(canvas=>{
+    const camId = canvas.closest('.cam-tile').dataset.cam;
+    const cam = state.camaras.find(c=>c.id===camId);
+    if(cam) startCameraFeed(canvas, cam);
+  });
+}
+function stopAllFeeds(){
+  Object.keys(canvasAnimations).forEach(id=>{
+    if(canvasAnimations[id].raf) cancelAnimationFrame(canvasAnimations[id].raf);
+    delete canvasAnimations[id];
+  });
+}
+
+/* ---------- Vista en vivo (admin) ---------- */
+let liveZonaFilter = 'all';
+let liveMaximizedCamId = null;
+function renderLiveFilters(){
+  const wrap = document.getElementById('live-filters');
+  const chips = [{id:'all', nombre:'Todas las zonas'}, ...state.zonas];
+  wrap.innerHTML = chips.map(z=>`<div class="chip ${liveZonaFilter===z.id?'active':''}" onclick="setLiveFilter('${z.id}')">${z.nombre}</div>`).join('');
+}
+function setLiveFilter(id){ liveZonaFilter = id; liveMaximizedCamId = null; renderLiveGrid(); }
+function renderLiveGrid(){
+  stopAllFeeds();
+  renderLiveFilters();
+  const grid = document.getElementById('live-grid');
+  const cams = state.camaras.filter(c=> liveZonaFilter==='all' || c.zona_id===liveZonaFilter);
+
+  if(liveMaximizedCamId && cams.some(c=>c.id===liveMaximizedCamId)){
+    const cam = state.camaras.find(c=>c.id===liveMaximizedCamId);
+    grid.classList.add('maximized');
+    grid.innerHTML = camTileHTML(cam, {focused:true, maximized:true, onClick:`toggleLiveMaximize('${cam.id}')`});
+    mountCanvases(grid);
+    focusedCamId = cam.id;
+    renderPTZPanel();
+    return;
+  }
+
+  grid.classList.remove('maximized');
+  grid.innerHTML = cams.map(c=>camTileHTML(c, {focused: c.id===focusedCamId, onClick:`toggleLiveMaximize('${c.id}')`})).join('') || `<div class="empty-state">No hay cámaras en esta zona</div>`;
+  mountCanvases(grid);
+  if(!focusedCamId && cams.length) focusCamera(cams[0].id); else renderPTZPanel();
+}
+function focusCamera(id){
+  focusedCamId = id;
+  document.querySelectorAll('#live-grid .cam-tile').forEach(t=>t.classList.toggle('focused', t.dataset.cam===id));
+  renderPTZPanel();
+}
+function toggleLiveMaximize(id){
+  liveMaximizedCamId = (liveMaximizedCamId===id) ? null : id;
+  if(liveMaximizedCamId) focusedCamId = id;
+  renderLiveGrid();
+}
+function renderPTZPanel(){
+  const cam = state.camaras.find(c=>c.id===focusedCamId);
+  const nameEl = document.getElementById('ptz-cam-name');
+  const subEl = document.getElementById('ptz-cam-sub');
+  const ctrlEl = document.getElementById('ptz-controls');
+  const metaEl = document.getElementById('ptz-meta');
+  if(!cam){ nameEl.textContent='Sin cámara seleccionada'; subEl.textContent=''; ctrlEl.innerHTML=''; metaEl.innerHTML=''; return; }
+  const zona = state.zonas.find(z=>z.id===cam.zona_id);
+  nameEl.textContent = cam.nombre;
+  subEl.textContent = `${zona?zona.nombre:'—'} · ${cam.marca.toUpperCase()}`;
+  if(cam.tipo==='ptz'){
+    ctrlEl.innerHTML = `
+      <div class="ptz-pad">
+        <div></div><button class="ptz-btn" onclick="ptzMove('up')">▲</button><div></div>
+        <button class="ptz-btn" onclick="ptzMove('left')">◀</button>
+        <div class="ptz-btn center">⊕</div>
+        <button class="ptz-btn" onclick="ptzMove('right')">▶</button>
+        <div></div><button class="ptz-btn" onclick="ptzMove('down')">▼</button><div></div>
+      </div>
+      <div class="zoom-row"><span style="font-size:10.5px;color:var(--muted);">ZOOM</span><input type="range" min="1" max="10" value="1" step="0.5" id="zoom-slider" oninput="ptzZoom(this.value)"><span id="zoom-val" class="mono">1.0x</span></div>
+    `;
+  } else if(cam.tipo==='movil'){
+    ctrlEl.innerHTML = `<div class="no-ptz-note">Cámara móvil: seguimiento automático activo.<br>Sin control manual PTZ.</div>`;
+  } else {
+    ctrlEl.innerHTML = `<div class="no-ptz-note">Cámara fija: sin controles de movimiento.</div>`;
+  }
+  metaEl.innerHTML = `
+    <li><span>Tipo</span><span>${cam.tipo}</span></li>
+    <li><span>Marca</span><span>${cam.marca}</span></li>
+    <li><span>IP DVR</span><span>${cam.ip}</span></li>
+    <li><span>Canal</span><span>${cam.canal}</span></li>
+    <li><span>Estado</span><span>${cam.estado}</span></li>
+  `;
+}
+function ptzMove(dir){
+  const cam = state.camaras.find(c=>c.id===focusedCamId);
+  if(!cam) return;
+  const dirLabel = {up:'arriba',down:'abajo',left:'izquierda',right:'derecha'}[dir];
+  addLog(cam.nombre, `Movimiento PTZ (${dirLabel})`);
+  toast(`${cam.nombre}: moviendo ${dirLabel}`);
+}
+function ptzZoom(val){
+  document.getElementById('zoom-val').textContent = parseFloat(val).toFixed(1)+'x';
+  const cam = state.camaras.find(c=>c.id===focusedCamId);
+  if(cam) addLog(cam.nombre, `Zoom ajustado a ${parseFloat(val).toFixed(1)}x`, true);
+}
+let zoomLogTimer=null;
+function addLog(camara, accion, debounce=false){
+  if(debounce){
+    clearTimeout(zoomLogTimer);
+    zoomLogTimer = setTimeout(()=>pushLog(camara,accion), 600);
+    return;
+  }
+  pushLog(camara, accion);
+}
+function pushLog(camara, accion){
+  state.log.unshift({id:'l'+Date.now(), ts:Date.now(), usuario:state.session.nombre, camara, accion});
+  saveData();
+  if(currentAdminView==='registro') renderLogTable();
+}
+
+/* ---------- Cámaras CRUD ---------- */
+function renderCamarasTable(){
+  const tbody = document.getElementById('camaras-tbody');
+  tbody.innerHTML = state.camaras.map(c=>{
+    const zona = state.zonas.find(z=>z.id===c.zona_id);
+    return `<tr>
+      <td><strong>${c.nombre}</strong></td>
+      <td>${c.tipo}</td>
+      <td>${c.marca}</td>
+      <td>${zona?zona.nombre:'—'}</td>
+      <td class="mono">${c.ip} / CH${c.canal}</td>
+      <td><span class="badge ${c.estado==='activa'?'ok':'off'}">${c.estado}</span></td>
+      <td><div class="row-actions">
+        <button class="icon-btn" onclick="openCamModal('${c.id}')" title="Editar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg></button>
+        <button class="icon-btn del" onclick="deleteCamara('${c.id}')" title="Eliminar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Sin cámaras registradas</td></tr>`;
+}
+function fillZonaSelect(selectEl, selected){
+  selectEl.innerHTML = state.zonas.map(z=>`<option value="${z.id}" ${z.id===selected?'selected':''}>${z.nombre}</option>`).join('');
+}
+function openCamModal(id){
+  fillZonaSelect(document.getElementById('cam-zona'));
+  if(id){
+    const c = state.camaras.find(x=>x.id===id);
+    document.getElementById('cam-modal-title').textContent = 'Editar cámara';
+    document.getElementById('cam-id').value = c.id;
+    document.getElementById('cam-nombre').value = c.nombre;
+    document.getElementById('cam-tipo').value = c.tipo;
+    document.getElementById('cam-marca').value = c.marca;
+    document.getElementById('cam-zona').value = c.zona_id;
+    document.getElementById('cam-ip').value = c.ip;
+    document.getElementById('cam-canal').value = c.canal;
+    document.getElementById('cam-stream').value = c.stream || '';
+    document.getElementById('cam-estado').value = c.estado;
+  } else {
+    document.getElementById('cam-modal-title').textContent = 'Nueva cámara';
+    ['cam-id','cam-nombre','cam-ip','cam-canal','cam-stream'].forEach(f=>document.getElementById(f).value='');
+    document.getElementById('cam-tipo').value='fija';
+    document.getElementById('cam-marca').value='hikvision';
+    document.getElementById('cam-estado').value='activa';
+  }
+  openModal('cam-modal');
+}
+function saveCamara(){
+  const id = document.getElementById('cam-id').value;
+  const nombre = document.getElementById('cam-nombre').value.trim();
+  if(!nombre){ toast('Ingresa un nombre de cámara', true); return; }
+  const data = {
+    nombre,
+    tipo: document.getElementById('cam-tipo').value,
+    marca: document.getElementById('cam-marca').value,
+    zona_id: document.getElementById('cam-zona').value,
+    ip: document.getElementById('cam-ip').value.trim(),
+    canal: document.getElementById('cam-canal').value.trim(),
+    stream: document.getElementById('cam-stream').value.trim(),
+    estado: document.getElementById('cam-estado').value,
+  };
+  if(id){
+    const c = state.camaras.find(x=>x.id===id);
+    Object.assign(c, data);
+    toast('Cámara actualizada');
+  } else {
+    state.camaras.push({id:'c'+Date.now(), ...data});
+    toast('Cámara creada');
+  }
+  saveData();
+  closeModal('cam-modal');
+  renderCamarasTable();
+  if(currentAdminView==='live') renderLiveGrid();
+}
+function deleteCamara(id){
+  if(!confirm('¿Eliminar esta cámara?')) return;
+  state.camaras = state.camaras.filter(c=>c.id!==id);
+  saveData();
+  renderCamarasTable();
+}
+
+/* ---------- Zonas CRUD ---------- */
+function renderZonasTable(){
+  const tbody = document.getElementById('zonas-tbody');
+  tbody.innerHTML = state.zonas.map(z=>{
+    const count = state.camaras.filter(c=>c.zona_id===z.id).length;
+    return `<tr><td><strong>${z.nombre}</strong></td><td>${count} cámara(s)</td>
+      <td><div class="row-actions"><button class="icon-btn del" onclick="deleteZona('${z.id}')" title="Eliminar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button></div></td></tr>`;
+  }).join('');
+}
+function openZonaModal(){ document.getElementById('zona-nombre').value=''; openModal('zona-modal'); }
+function saveZona(){
+  const nombre = document.getElementById('zona-nombre').value.trim();
+  if(!nombre){ toast('Ingresa un nombre de zona', true); return; }
+  state.zonas.push({id:'z'+Date.now(), nombre});
+  saveData();
+  closeModal('zona-modal');
+  renderZonasTable();
+  toast('Zona creada');
+}
+function deleteZona(id){
+  if(!confirm('¿Eliminar esta zona? Las cámaras asociadas quedarán sin zona.')) return;
+  state.zonas = state.zonas.filter(z=>z.id!==id);
+  saveData();
+  renderZonasTable();
+}
+
+/* ---------- Usuarios CRUD ---------- */
+function renderUsuariosTable(){
+  const tbody = document.getElementById('usuarios-tbody');
+  tbody.innerHTML = state.usuarios.map(u=>{
+    let zonaTxt = '—';
+    if(u.rol==='propietario'){
+      if(u.todas_zonas) zonaTxt = 'Todas las zonas';
+      else {
+        const nombres = (u.zonas_ids||[]).map(id=>{const z=state.zonas.find(zz=>zz.id===id);return z?z.nombre:null;}).filter(Boolean);
+        zonaTxt = nombres.length ? nombres.join(', ') : 'Sin zonas asignadas';
+      }
+    }
+    return `<tr>
+      <td><strong>${u.nombre}</strong></td>
+      <td class="mono">${u.email}</td>
+      <td><span class="badge ${u.rol==='admin'?'role-admin':'role-prop'}">${u.rol}</span></td>
+      <td>${zonaTxt}</td>
+      <td><div class="row-actions">
+        <button class="icon-btn" onclick="openUserModal('${u.id}')" title="Editar / cambiar contraseña"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg></button>
+        <button class="icon-btn del" onclick="deleteUsuario('${u.id}')" title="Eliminar"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></button>
+      </div></td>
+    </tr>`;
+  }).join('');
+}
+function toggleZonaField(){
+  const rol = document.getElementById('user-rol').value;
+  document.getElementById('user-zona-row').style.display = rol==='propietario' ? 'block' : 'none';
+}
+function fillZonaCheckboxes(selectedIds=[], allSelected=false){
+  const list = document.getElementById('user-zona-list');
+  list.innerHTML = state.zonas.map(z=>`
+    <label class="zona-check-item">
+      <input type="checkbox" class="zona-check" value="${z.id}" ${selectedIds.includes(z.id)?'checked':''} ${allSelected?'disabled':''}>
+      <span>${z.nombre}</span>
+    </label>`).join('') || `<div style="padding:10px;font-size:11.5px;color:var(--muted);">No hay zonas creadas todavía</div>`;
+  document.getElementById('user-zona-all').checked = allSelected;
+}
+function toggleAllZonas(){
+  const all = document.getElementById('user-zona-all').checked;
+  document.querySelectorAll('.zona-check').forEach(cb=>{ cb.disabled = all; if(all) cb.checked = true; });
+}
+function openUserModal(id){
+  document.getElementById('user-id').value = id || '';
+  document.getElementById('user-pass').type = 'password';
+  if(id){
+    const u = state.usuarios.find(x=>x.id===id);
+    document.getElementById('user-modal-title').textContent = 'Editar usuario';
+    document.getElementById('user-nombre').value = u.nombre;
+    document.getElementById('user-email').value = u.email;
+    document.getElementById('user-rol').value = u.rol;
+    document.getElementById('user-pass').value = '';
+    document.getElementById('user-pass').placeholder = 'Dejar en blanco para no cambiar';
+    document.getElementById('user-pass-hint').textContent = 'Completa este campo solo si quieres restablecer la contraseña del usuario.';
+    fillZonaCheckboxes(u.zonas_ids||[], !!u.todas_zonas);
+  } else {
+    document.getElementById('user-modal-title').textContent = 'Nuevo usuario';
+    document.getElementById('user-nombre').value='';
+    document.getElementById('user-email').value='';
+    document.getElementById('user-rol').value='propietario';
+    document.getElementById('user-pass').value='';
+    document.getElementById('user-pass').placeholder = 'Mínimo 6 caracteres';
+    document.getElementById('user-pass-hint').textContent = 'El propietario usará este correo y contraseña para ingresar a la plataforma.';
+    fillZonaCheckboxes([], false);
+  }
+  toggleZonaField();
+  openModal('user-modal');
+}
+function togglePassVisibility(){
+  const inp = document.getElementById('user-pass');
+  inp.type = inp.type==='password' ? 'text' : 'password';
+}
+function generatePassword(){
+  const chars='ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  let p='';
+  for(let i=0;i<10;i++) p += chars[Math.floor(Math.random()*chars.length)];
+  const inp = document.getElementById('user-pass');
+  inp.value = p;
+  inp.type = 'text';
+  toast('Contraseña generada — cópiala antes de guardar');
+}
+function saveUsuario(){
+  const editId = document.getElementById('user-id').value;
+  const nombre = document.getElementById('user-nombre').value.trim();
+  const email = document.getElementById('user-email').value.trim();
+  const pass = document.getElementById('user-pass').value;
+  if(!nombre || !email){ toast('Completa nombre y email', true); return; }
+  if(!editId && pass.length < 6){ toast('Ingresa una contraseña de al menos 6 caracteres', true); return; }
+  if(editId && pass && pass.length < 6){ toast('La contraseña debe tener al menos 6 caracteres', true); return; }
+  const rol = document.getElementById('user-rol').value;
+  let zonas_ids = [];
+  let todas_zonas = false;
+  if(rol==='propietario'){
+    todas_zonas = document.getElementById('user-zona-all').checked;
+    zonas_ids = todas_zonas ? [] : Array.from(document.querySelectorAll('.zona-check:checked')).map(cb=>cb.value);
+    if(!todas_zonas && zonas_ids.length===0){ toast('Selecciona al menos una zona o marca "Todas las zonas"', true); return; }
+  }
+  if(editId){
+    const u = state.usuarios.find(x=>x.id===editId);
+    Object.assign(u, {nombre, email, rol, zonas_ids, todas_zonas});
+    if(pass) u.password = pass;
+    toast('Usuario actualizado');
+  } else {
+    state.usuarios.push({id:'u'+Date.now(), nombre, email, rol, zonas_ids, todas_zonas, password: pass});
+    toast('Usuario creado');
+  }
+  saveData();
+  closeModal('user-modal');
+  renderUsuariosTable();
+}
+function deleteUsuario(id){
+  if(!confirm('¿Eliminar este usuario?')) return;
+  state.usuarios = state.usuarios.filter(u=>u.id!==id);
+  saveData();
+  renderUsuariosTable();
+}
+
+/* ---------- Registro ---------- */
+function renderLogTable(){
+  const tbody = document.getElementById('log-tbody');
+  tbody.innerHTML = state.log.slice(0,100).map(l=>`
+    <tr><td class="mono">${new Date(l.ts).toLocaleString('es-CL')}</td><td>${l.usuario}</td><td>${l.camara}</td><td>${l.accion}</td></tr>
+  `).join('') || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">Sin actividad registrada</td></tr>`;
+}
+
+/* ---------- Vista propietario ---------- */
+let ownerMaximizedCamId = null;
+function renderOwnerGrid(){
+  stopAllFeeds();
+  const grid = document.getElementById('owner-grid');
+  const session = state.session;
+  const cams = session.todas_zonas
+    ? state.camaras
+    : state.camaras.filter(c => (session.zonas_ids||[]).includes(c.zona_id));
+
+  if(ownerMaximizedCamId && cams.some(c=>c.id===ownerMaximizedCamId)){
+    const cam = state.camaras.find(c=>c.id===ownerMaximizedCamId);
+    grid.classList.add('maximized');
+    grid.innerHTML = camTileHTML(cam, {clickable:true, maximized:true, onClick:`toggleOwnerMaximize('${cam.id}')`});
+    mountCanvases(grid);
+    return;
+  }
+
+  grid.classList.remove('maximized');
+  grid.innerHTML = cams.map(c=>camTileHTML(c, {clickable:true, onClick:`toggleOwnerMaximize('${c.id}')`})).join('') || `<div class="empty-state">No tienes cámaras asignadas todavía.<br>Contacta al administrador del condominio.</div>`;
+  mountCanvases(grid);
+}
+function toggleOwnerMaximize(id){
+  ownerMaximizedCamId = (ownerMaximizedCamId===id) ? null : id;
+  renderOwnerGrid();
+}
+
+/* ---------- Modales genéricos ---------- */
+function openModal(id){ document.getElementById(id).classList.add('active'); }
+function closeModal(id){
+  document.getElementById(id).classList.remove('active');
+}
+function toast(msg, isError){
+  const t = document.createElement('div');
+  t.className='toast';
+  if(isError) t.style.borderColor='var(--danger)';
+  t.innerHTML = `<span>${msg}</span>`;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 2600);
+}
+
+/* ---------- Init ---------- */
+loadData();
+</script>
+</body>
+</html>
